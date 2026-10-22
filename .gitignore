@@ -1,3 +1,7 @@
+data/1000g-output/
+data/1000g-output/
+.nfs*
+src/.nfs*
 .vscode/
 /data/local_data/*
 __pycache__/

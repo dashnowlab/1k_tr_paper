@@ -26,3 +26,7 @@ merge_atarva.sh
    |
    v
 HPRC_ATaRVa_multisample.vcf
+
+ ./submit_atarva.sh cram.list
+
+sbatch merge_atarva.sh completed_vcf.list /pl/active/dashnowlab/projects/1k_tr_paper/data/1000g-output/merged/
