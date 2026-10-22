@@ -92,24 +92,36 @@ def getStats(cdf):
     overlaps = overlaps[overlaps["index_1"] < overlaps["index_2"]]
 
 
-    # compute overlap length
+    # compute overlap length and save max(if there are multiple overlaps)
     overlaps["overlap_len"] = (
         overlaps[["end_1based_1", "end_1based_2"]].min(axis=1) - overlaps[["start_0based_1", "start_0based_2"]].max(axis=1)
     )
 
     # percent overlap
-    overlaps["locus_len"] = overlaps["end_1based_1"] - overlaps["start_0based_1"]  # get length to use as denominator
-    overlaps["pct_overlap"] = 100 * overlaps["overlap_len"] / overlaps["locus_len"]
+    overlaps["locus_len_1"] = overlaps["end_1based_1"] - overlaps["start_0based_1"]
+    overlaps["locus_len_2"] = overlaps["end_1based_2"] - overlaps["start_0based_2"]
+    overlaps["pct_overlap_1"] = 100 * overlaps["overlap_len"] / overlaps["locus_len_1"]
+    overlaps["pct_overlap_2"] = 100 * overlaps["overlap_len"] / overlaps["locus_len_2"]
+
+    stacked = pd.concat([
+        overlaps[["index_1", "pct_overlap_1"]].rename(columns={"index_1": "index", "pct_overlap_1": "pct_overlap"}),
+        overlaps[["index_2", "pct_overlap_2"]].rename(columns={"index_2": "index", "pct_overlap_2": "pct_overlap"}),
+    ])
+    overlaps = (
+        stacked.groupby("index")["pct_overlap"]
+        .max()
+        .reset_index()          # -> DataFrame with columns "index", "pct_overlap"
+    )
 
     # define bins
     exact_100 = overlaps["pct_overlap"] == 100
     overlaps["overlap_bin"] = pd.cut(
-                        overlaps["pct_overlap"], 
-                        bins=bins, 
-                        labels=labels[:-1],
-                        include_lowest=True, 
-                        right=False
-                    ).astype(object) 
+        overlaps["pct_overlap"],
+        bins=bins,
+        labels=labels[:-1],
+        include_lowest=True,
+        right=False
+    ).astype(object)
     overlaps.loc[exact_100, "overlap_bin"] = "100%"
 
     st_dict = {label: 0 for label in labels}
@@ -120,10 +132,8 @@ def getStats(cdf):
     return st_dict
 
 
-def mergeOverlaps(cdf: pd.DataFrame, min_dist = 0, seed=42):
-    # set seed for tiebeaker randomness
-    rng = np.random.default_rng(seed=seed)  
-    cdf["_tiebreak"] = rng.random(len(cdf))
+def mergeOverlaps(cdf: pd.DataFrame, min_dist = 0):
+
     coord_cols = tuple(cdf.columns[:3])
 
     # run bioframe overlap clustering
@@ -191,6 +201,7 @@ def removeDupes(cdf):
 def main():
     stime = time.perf_counter()
     dt = date.today().strftime("%Y%m%d")
+    seed=42 # for tiebreaker randomness
 
     parser = argparse.ArgumentParser()
     parser.add_argument("cat_path", type=Path)
@@ -215,28 +226,38 @@ def main():
     out_format = args.format
     rem_dupes = args.rem_dupes
     no_merge = args.no_merge
-    out_dir = args.out_dir
 
-    # format output path
-    path_suffix = cat_path.suffixes[-2:]
-    out_base = out_dir / Path(cat_path.stem).stem
-    out_cpy_path = out_dir / (Path(cat_path.stem).stem + "_with-ids" + path_suffix[0] + path_suffix[1])
+    if not stat_only:
+        out_dir = args.out_dir
+        # format output path
+        path_suffix = cat_path.suffixes[-2:]
+        out_base = out_dir / Path(cat_path.stem).stem
+        out_cpy_path = out_dir / (Path(cat_path.stem).stem + "_with-ids" + path_suffix[0] + path_suffix[1])
+
+
+    ucols = ["chrom", 
+            "start_0based", 
+            "end_1based", 
+            "ReferenceRegion",
+            "ReferenceMotif", 
+            "MotifSize",
+            "ReferenceRepeatPurity",
+            "AlleleFrequenciesFromIllumina174k",
+            ] \
+            if not stat_only else \
+            [
+                "chrom", 
+                "start_0based", 
+                "end_1based",
+            ]
 
 
     # read in catalog data to pd dataframe
     print("Reading data...")
     cat_df = pd.read_csv(cat_path,
                           sep="\t",
-                          usecols=["chrom", 
-                                   "start_0based", 
-                                   "end_1based", 
-                                   "ReferenceRegion",
-                                   "ReferenceMotif", 
-                                   "MotifSize",
-                                   "ReferenceRepeatPurity",
-                                   "AlleleFrequenciesFromIllumina174k",
-                                   ],
-                            engine="python" # using because the C parser was hitting an error in AlleleFrequenciesFromIllumina174k
+                          usecols=ucols,
+                          engine="python" # using because the C parser was hitting an error in AlleleFrequenciesFromIllumina174k
                           )
     in_shape = cat_df.shape
     cat_df["_orig_id"] = range(len(cat_df)) # make explicit temp col to keep og order/unique row identifiers
@@ -246,12 +267,15 @@ def main():
     stat_dict = getStats(cat_df)
 
 
-    if not stat_only:
-        
-        
-        # handle exact DUPLICATES (not overlaps where 100% is contained within another)
-        num_dupes = cat_df[cat_df.duplicated(subset= ["ReferenceRegion"], keep=False)].shape[0]
+    num_dupes = cat_df[cat_df.duplicated(subset= ["ReferenceRegion"], keep=False)].shape[0]
 
+
+    if not stat_only:
+        # set seed for tiebreaker randomness
+        rng = np.random.default_rng(seed=seed)  
+        cat_df["_tiebreak"] = rng.random(len(cat_df))
+           
+        # handle exact DUPLICATES (not overlaps where 100% is contained within another)
         if rem_dupes:
             cat_df = removeDupes(cat_df) # remove exact duplicates
 
@@ -262,14 +286,22 @@ def main():
             # output updated copy of input catalog with id column
             cat_df[[*clean_df.columns[:3], "ReferenceMotif", "MotifSize", "_orig_id"]].to_csv(out_cpy_path, index=False, sep="\t", compression="gzip")
 
+            # output tsv containing extended merge info
+            out_path = Path(str(out_base) + "_mrgd" + "_with-info" + path_suffix[0] + path_suffix[1])
+            clean_df[[*clean_df.columns[:3], "ReferenceRegion", "ReferenceMotif", "MotifSize", "merged_from", "other_motifs"]].to_csv(out_path, index=False, sep="\t", compression="gzip")
+
+        else:
+            # output tsv containing extended merge info
+            out_path = Path(str(out_base) + "no_dupes" + path_suffix[0] + path_suffix[1])
+            out_shape = cat_df.shape
+            cat_df[[*cat_df.columns[:3], "ReferenceRegion", "ReferenceMotif", "MotifSize"]].to_csv(out_path, index=False, sep="\t", compression="gzip")
+
+
         # output bed using desired format
         if out_format.lower() == "atarva":
             at_path = Path(str(out_base) + "_mrgd" + "_atarva" + ".bed" + path_suffix[1])
             out_shape = ToAtarva(clean_df, at_path)
 
-        # output tsv containg extended merge info
-        out_path = Path(str(out_base) + "_mrgd" + "_with-info" + path_suffix[0] + path_suffix[1])
-        clean_df[[*clean_df.columns[:3], "ReferenceMotif", "MotifSize", "merged_from", "other_motifs"]].to_csv(out_path, index=False, sep="\t", compression="gzip")
 
 
     etime = time.perf_counter()
@@ -278,12 +310,12 @@ def main():
     print("---Program Complete---")
     print(f"Runtime                 : {rtime:.3}s")
     print(f"Input rows              : {in_shape[0]}")
-    print(f"Output rows             : {out_shape[0]}")
     print(f"Duplicate regions found : {num_dupes}")
     print("Overlap bins            :")
     for label, count in stat_dict.items():
         print(f"    {label:<12}: {count}")
     if not stat_only:
+        print(f"Output rows             : {out_shape[0]}")
         print(f"Output Dir     : {out_base.parent}")
 
 
