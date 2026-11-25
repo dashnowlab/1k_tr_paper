@@ -15,7 +15,7 @@ BATCH = 5000  # variants per flush
 # output schema, shared by every batch
 SCHEMA = pa.schema([
     ("chrom", pa.string()), ("start", pa.int64()), ("end", pa.int64()),
-    ("referenceregion", pa.string()), ("motif", pa.string()),
+    ("locus_id", pa.string()), ("motif", pa.string()),
     ("sample", pa.string()), ("AT_len_all1", pa.float32()),
     ("AT_len_all2", pa.float32()), ("gt", pa.string()), 
     #("smp-red", pa.string()), #("seq", pa.string()), ("ref", pa.string()),
@@ -70,7 +70,7 @@ def flush(buffer: dict, writer: pq.ParquetWriter):
         "chrom": np.repeat(buffer["chrom"], n_samples),
         "start": np.repeat(np.array(buffer["start"], dtype=np.int64), n_samples),
         "end": np.repeat(np.array(buffer["end"], dtype=np.int64), n_samples),
-        "referenceregion": np.repeat(buffer["referenceregion"], n_samples),
+        "locus_id": np.repeat(buffer["locus_id"], n_samples),
         "motif": np.repeat(buffer["motif"], n_samples),
         "sample": np.concatenate(buffer["sample"]),
         "AT_len_all1": np.concatenate(buffer["al1"]),
@@ -101,7 +101,7 @@ def format_gt(g):
 def procVCF(path: Path, out_path: Path):
     n_rows = 0
     # per-batch buffer, one entry per variant
-    buffer = {key: [] for key in ("chrom", "start", "end", "referenceregion", "motif",
+    buffer = {key: [] for key in ("chrom", "start", "end", "locus_id", "motif",
                                   "sample", "al1", "al2", "gt", #"smp-red",
                                   #"seq", "ref", "seq-type", "lsk", "base-call"
                                   )}
@@ -144,14 +144,14 @@ def procVCF(path: Path, out_path: Path):
             elif isinstance(motif, (tuple, list)):
                 motif = ",".join(motif)
 
-            region = f"{variant.CHROM}:{start_pos}-{variant.end}"  # chr:start-end
+            region = f"{variant.CHROM}-{start_pos}-{variant.end}"  # chr-start-end
             if motif:
-                region = f"{region};{motif}"  # append motif only when present
+                region = f"{region}-{motif}"  # motif when present
 
             buffer["chrom"].append(variant.CHROM)
             buffer["start"].append(start_pos)
             buffer["end"].append(variant.end) 
-            buffer["referenceregion"].append(region)
+            buffer["locus_id"].append(region)
             buffer["motif"].append(motif) # chr:start-end
             buffer["sample"].append(samples_split[:, 0]) 
             buffer["al1"].append(lens[:, 0])
@@ -189,8 +189,8 @@ if __name__ == "__main__":
 
     # parse paths
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out_path", type=Path, default=f"/scratch/alpine/garner1@xsede.org/ls-expr/output/stacked_1kgp_477S_{dt}.parquet")
-    parser.add_argument("--vcf_path", type=Path, default=f"../data/1kg_ont_500_summary.tsv")
+    parser.add_argument("--out_path", type=Path, default=f"stacked_vcf-data_{dt}.parquet")
+    parser.add_argument("--vcf_path", type=Path, default=f"")
     parser.add_argument("--samp_path", type=Path, default="")
 
     parser.add_argument("--no_meta", action="store_true", default=False)

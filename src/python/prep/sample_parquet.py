@@ -19,22 +19,36 @@ def parse_args():
     )
     parser.add_argument("--parquet_path", default=r"", help="Input parquet file or directory")
     parser.add_argument("--out_path", default=r"/projects/garner1@xsede.org/dashnow_lab/1k_tr_paper/data/stacked_sampled.parquet", help="Output parquet file")
-    parser.add_argument("--locus-col", default="referenceregion", help="Column holding the locus")
+    parser.add_argument("--locus-col", default="locus_id", help="Column holding the locus")
     parser.add_argument("--n-loci", type=int, default=100000, help="Max loci to sample")
     parser.add_argument("--bed", default=None, help="BED file; keep only loci fully inside its regions")
     return parser.parse_args()
 
 
 def load_bed(bed_path):
-    """Return the set of "chrom:start-end" strings, one per BED line."""
+    """Return the set of locus IDs, one per BED line."""
     bed_loci = set()
+    locus_id_index = None  # Column index of locus_id, if the header has one
     with gzip.open(bed_path, "rt", encoding="utf-8") as bed_file:
         for line in bed_file:
+            fields = line.split()
+
+            if "locus_id" in fields:
+                locus_id_index = fields.index("locus_id")
+                continue
+
             # Skip blanks and header lines
             if not line.strip() or line.startswith(("#", "track", "browser")):
                 continue
-            chrom, start, end, motif = line.split()[:4]
-            bed_loci.add(f"{chrom}:{start}-{end};{motif}")
+
+            # Load the locus_id column directly when the header has one
+            if locus_id_index is not None:
+                bed_loci.add(fields[locus_id_index])
+                continue
+
+            chrom, start, end, motif = fields[:4]
+            bed_loci.add(f"{chrom}:{start}-{end}")
+            #bed_loci.add(f"{chrom}-{start}-{end}-{motif}")
 
     return bed_loci
  
@@ -86,7 +100,7 @@ def main():
     etime = time.perf_counter()
     rtime = etime - stime
 
-    print("\n---Sample Complete---")
+    print("\n---Sampling Complete---")
     #print(num_ids)
     print(f"Runtime : {rtime:.5}s")
     print(f"Output  : {args.out_path}")
