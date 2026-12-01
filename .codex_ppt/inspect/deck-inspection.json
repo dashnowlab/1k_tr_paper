@@ -1,0 +1,212 @@
+﻿{
+    "Width":  960,
+    "Height":  540,
+    "Slides":  [
+                   {
+                       "Index":  1,
+                       "Name":  "Slide1",
+                       "Layout":  1,
+                       "Shapes":  [
+                                      {
+                                          "Name":  "Rectangle 3",
+                                          "Type":  1,
+                                          "Left":  0,
+                                          "Top":  142,
+                                          "Width":  960,
+                                          "Height":  276,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "Rectangle 4",
+                                          "Type":  1,
+                                          "Left":  0,
+                                          "Top":  142,
+                                          "Width":  14,
+                                          "Height":  276,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "Rectangle 5",
+                                          "Type":  1,
+                                          "Left":  40,
+                                          "Top":  120,
+                                          "Width":  862,
+                                          "Height":  320,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "Picture 7",
+                                          "Type":  13,
+                                          "Left":  660,
+                                          "Top":  32,
+                                          "Width":  240,
+                                          "Height":  54,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "Picture 9",
+                                          "Type":  13,
+                                          "Left":  727,
+                                          "Top":  356,
+                                          "Width":  180,
+                                          "Height":  38,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "TextBox 10",
+                                          "Type":  17,
+                                          "Left":  66,
+                                          "Top":  175,
+                                          "Width":  690,
+                                          "Height":  46.05,
+                                          "Text":  "Research update",
+                                          "FontName":  "Arial",
+                                          "FontSize":  38,
+                                          "FontColor":  16777215
+                                      },
+                                      {
+                                          "Name":  "TextBox 11",
+                                          "Type":  17,
+                                          "Left":  68,
+                                          "Top":  302,
+                                          "Width":  610,
+                                          "Height":  24.23,
+                                          "Text":  "CN LPS derived statistics calculation - 11/30/2026",
+                                          "FontName":  "Arial",
+                                          "FontSize":  20,
+                                          "FontColor":  -2147483648
+                                      },
+                                      {
+                                          "Name":  "TextBox 12",
+                                          "Type":  17,
+                                          "Left":  66,
+                                          "Top":  458,
+                                          "Width":  400,
+                                          "Height":  26.66,
+                                          "Text":  "Elbay Aliyev",
+                                          "FontName":  "Arial",
+                                          "FontSize":  22,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "TextBox 13",
+                                          "Type":  17,
+                                          "Left":  66,
+                                          "Top":  491,
+                                          "Width":  610,
+                                          "Height":  16.96,
+                                          "Text":  "Senior Data Scientist, Department of Biomedical Informatics",
+                                          "FontName":  "Arial",
+                                          "FontSize":  14,
+                                          "FontColor":  4408131
+                                      },
+                                      {
+                                          "Name":  "TextBox 14",
+                                          "Type":  17,
+                                          "Left":  737,
+                                          "Top":  474,
+                                          "Width":  165,
+                                          "Height":  14.54,
+                                          "Text":  "December 1, 2026",
+                                          "FontName":  "Arial",
+                                          "FontSize":  12,
+                                          "FontColor":  4408131
+                                      }
+                                  ]
+                   },
+                   {
+                       "Index":  2,
+                       "Name":  "Slide851",
+                       "Layout":  12,
+                       "Shapes":  [
+                                      {
+                                          "Name":  "Rectangle 1",
+                                          "Type":  1,
+                                          "Left":  0,
+                                          "Top":  0,
+                                          "Width":  16,
+                                          "Height":  540,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "TextBox 2",
+                                          "Type":  17,
+                                          "Left":  50,
+                                          "Top":  30,
+                                          "Width":  710,
+                                          "Height":  32.72,
+                                          "Text":  "Header template",
+                                          "FontName":  "Arial",
+                                          "FontSize":  27,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "Straight Connector 3",
+                                          "Type":  9,
+                                          "Left":  50,
+                                          "Top":  84,
+                                          "Width":  860,
+                                          "Height":  0,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "Picture 5",
+                                          "Type":  13,
+                                          "Left":  754,
+                                          "Top":  28,
+                                          "Width":  156,
+                                          "Height":  35,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      },
+                                      {
+                                          "Name":  "TextBox 6",
+                                          "Type":  17,
+                                          "Left":  876,
+                                          "Top":  510,
+                                          "Width":  32,
+                                          "Height":  10.91,
+                                          "Text":  "38",
+                                          "FontName":  "Arial",
+                                          "FontSize":  9,
+                                          "FontColor":  7368816
+                                      },
+                                      {
+                                          "Name":  "Rectangle 11",
+                                          "Type":  1,
+                                          "Left":  50,
+                                          "Top":  505,
+                                          "Width":  860,
+                                          "Height":  24,
+                                          "Text":  "",
+                                          "FontName":  "",
+                                          "FontSize":  0,
+                                          "FontColor":  0
+                                      }
+                                  ]
+                   }
+               ]
+}
