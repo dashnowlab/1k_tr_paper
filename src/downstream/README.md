@@ -131,3 +131,34 @@ unambiguous missing-newline join, normalizes trailing empty fields, and validate
 all records. It writes through a temporary file, never overwrites an existing
 output, and removes the temporary output if any record cannot be repaired
 safely.
+
+## Compare native ATaRVa and Danzi LPS
+
+`compare_lps_atarva_danzi.py` writes one row per locus with matched population
+statistics for two LPS measurements:
+
+- **ATaRVa:** native `FORMAT/LPM` motif and `FORMAT/LPS` copy count.
+- **Danzi:** the released `AoU_TRs_PLVI_Manuscript/scripts/calculateLPS.py`
+  algorithm applied to the allele sequence selected by `GT` from `REF/ALT`.
+
+Run the full comparison:
+
+```powershell
+python .\src\downstream\compare_lps_atarva_danzi.py `
+  --vcf ".\data\1000g_output\merged.atarva.vcf.gz" `
+  --out ".\data\1000g_output\atarva_danzi_lps_by_locus.tsv.gz"
+```
+
+Smoke-test the first ten loci:
+
+```powershell
+python .\src\downstream\compare_lps_atarva_danzi.py `
+  --vcf ".\data\1000g_output\merged.atarva.vcf.gz" `
+  --out ".\data\1000g_output\atarva_danzi_lps_smoke.tsv" `
+  --numrecords 10
+```
+
+The table reports base-pair, raw-motif-copy and canonical-primitive-motif-copy
+summaries. Direct agreement fields use only alleles measurable by both methods.
+ATaRVa homozygous calls that store one `LPM`/`LPS` value are duplicated only
+when both called `GT` indexes are identical.
