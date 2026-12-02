@@ -141,13 +141,17 @@ statistics for two LPS measurements:
 - **Danzi:** the released `AoU_TRs_PLVI_Manuscript/scripts/calculateLPS.py`
   algorithm applied to the allele sequence selected by `GT` from `REF/ALT`.
 
-Run the full comparison:
+Run the full comparison (optionally restricting to a catalog motif-size range, e.g. 2–10 bp):
 
 ```powershell
 python .\src\downstream\compare_lps_atarva_danzi.py `
   --vcf ".\data\1000g_output\merged.atarva.vcf.gz" `
-  --out ".\data\1000g_output\atarva_danzi_lps_by_locus.tsv.gz"
+  --out ".\data\1000g_output\atarva_danzi_lps_by_locus.tsv.gz" `
+  --min-motif-size 2 `
+  --max-motif-size 10
 ```
+
+`--min-motif-size` and `--max-motif-size` filter loci by `INFO/MOTIF` length (`catalog_motif_length`, inclusive) without altering Danzi's `calculateLPS.py` search algorithm.
 
 Smoke-test the first ten loci:
 

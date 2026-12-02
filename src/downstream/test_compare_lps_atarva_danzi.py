@@ -70,6 +70,64 @@ class CompareLpsTests(unittest.TestCase):
             self.assertEqual(row["danzi_lps_bp_mean"], "20")
             self.assertEqual(row["paired_exact_lps_bp_fraction"], "1")
 
+    def test_motif_size_filtering(self):
+        motifs = [
+            "A",  # 1 bp (below min=2)
+            "AC",  # 2 bp (at min=2)
+            "CAG",  # 3 bp (inside 2..12)
+            "CGCGGGGCGGGG",  # 12 bp (at max=12)
+            "CCTCGCTGTGCCGCTGCCGA",  # 20 bp (above max=12)
+        ]
+        records = []
+        for idx, motif in enumerate(motifs, start=1):
+            start = idx * 100
+            end = start + len(motif) * 3
+            records.append(
+                f"chr1\t{start + 1}\t.\t{motif * 3}\t.\t.\tPASS\t"
+                f"AC=;AN=1;MOTIF={motif};START={start};END={end};ID=.;REFCN=3\t"
+                "GT:AL:CN:LPM:LPS:AR:DS\t"
+                f"0|0:{len(motif)*3},{len(motif)*3}:3,3:{motif},{motif}:3,3:0-0,0-0:({motif})3,({motif})3\n"
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            vcf = pathlib.Path(directory) / "input.vcf"
+            out = pathlib.Path(directory) / "output.tsv"
+            vcf.write_text(
+                "##fileformat=VCFv4.2\n"
+                "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\n"
+                + "".join(records),
+                encoding="utf-8",
+            )
+            args = MODULE.build_parser().parse_args(
+                [
+                    "--vcf",
+                    str(vcf),
+                    "--out",
+                    str(out),
+                    "--min-motif-size",
+                    "2",
+                    "--max-motif-size",
+                    "12",
+                ]
+            )
+            self.assertEqual(MODULE.run(args), 0)
+            lines = out.read_text(encoding="utf-8").splitlines()
+            header = lines[0].split("\t")
+            rows = [dict(zip(header, line.split("\t"))) for line in lines[1:]]
+            self.assertEqual(
+                [row["catalog_motif"] for row in rows],
+                ["AC", "CAG", "CGCGGGGCGGGG"],
+            )
+            self.assertEqual([int(row["catalog_motif_length"]) for row in rows], [2, 3, 12])
+
+    def test_motif_size_bounds_validation(self):
+        with self.assertRaises(ValueError):
+            MODULE._validate_motif_size_bounds(0, 12)
+        with self.assertRaises(ValueError):
+            MODULE._validate_motif_size_bounds(2, 0)
+        with self.assertRaises(ValueError):
+            MODULE._validate_motif_size_bounds(13, 12)
+
 
 if __name__ == "__main__":
     unittest.main()

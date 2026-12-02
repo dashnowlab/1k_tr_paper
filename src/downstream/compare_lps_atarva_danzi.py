@@ -348,12 +348,31 @@ def _sample_measurements(
     return len(genotype_alleles), atarva_results, danzi_results
 
 
+def _validate_motif_size_bounds(
+    min_motif_size: Optional[int], max_motif_size: Optional[int]
+) -> None:
+    if min_motif_size is not None and min_motif_size < 1:
+        raise ValueError(f"--min-motif-size must be >= 1, got {min_motif_size}")
+    if max_motif_size is not None and max_motif_size < 1:
+        raise ValueError(f"--max-motif-size must be >= 1, got {max_motif_size}")
+    if (
+        min_motif_size is not None
+        and max_motif_size is not None
+        and min_motif_size > max_motif_size
+    ):
+        raise ValueError(
+            f"--min-motif-size ({min_motif_size}) cannot exceed --max-motif-size ({max_motif_size})"
+        )
+
+
 def _parse_locus(
     fields: Sequence[str],
     line_number: int,
     samples: Sequence[str],
     sample_indexes: Sequence[int],
-) -> LocusMeasurements:
+    min_motif_size: Optional[int] = None,
+    max_motif_size: Optional[int] = None,
+) -> Optional[LocusMeasurements]:
     expected_columns = 9 + len(samples)
     normalized = list(fields)
     while len(normalized) > expected_columns and normalized[-1] == "":
@@ -374,6 +393,11 @@ def _parse_locus(
         raise ValueError(f"line {line_number}: missing INFO/MOTIF")
     reference_motifs = [value for value in catalog_motif.split(",") if value]
     primary_motif = reference_motifs[0]
+    motif_size = len(primary_motif)
+    if (min_motif_size is not None and motif_size < min_motif_size) or (
+        max_motif_size is not None and motif_size > max_motif_size
+    ):
+        return None
     try:
         start = int(info.get("START", pos - 1))
         end = int(info.get("END", start + len(ref)))
@@ -608,8 +632,10 @@ def _selected_sample_indexes(samples: Sequence[str], sample_file: Optional[str])
 
 
 def run(args: argparse.Namespace) -> int:
+    _validate_motif_size_bounds(args.min_motif_size, args.max_motif_size)
     started = time.time()
     processed = 0
+    skipped_motif_size = 0
     with _open_text(args.vcf) as input_handle:
         samples, records = _read_header(input_handle)
         sample_indexes = _selected_sample_indexes(samples, args.samples)
@@ -617,12 +643,22 @@ def run(args: argparse.Namespace) -> int:
             output_handle.write("\t".join(OUTPUT_COLUMNS) + "\n")
             for line_number, fields in records:
                 try:
-                    locus = _parse_locus(fields, line_number, samples, sample_indexes)
+                    locus = _parse_locus(
+                        fields,
+                        line_number,
+                        samples,
+                        sample_indexes,
+                        min_motif_size=args.min_motif_size,
+                        max_motif_size=args.max_motif_size,
+                    )
                 except ValueError as error:
                     if args.skip_invalid:
                         _warn(str(error))
                         continue
                     raise
+                if locus is None:
+                    skipped_motif_size += 1
+                    continue
                 row = _locus_row(locus)
                 if len(row) != len(OUTPUT_COLUMNS):
                     raise AssertionError(
@@ -638,8 +674,13 @@ def run(args: argparse.Namespace) -> int:
                     )
                 if args.numrecords is not None and processed >= args.numrecords:
                     break
+    skip_note = (
+        f" (skipped {skipped_motif_size:,} outside motif size bounds)"
+        if skipped_motif_size
+        else ""
+    )
     print(
-        f"Wrote {processed:,} loci for {len(sample_indexes):,} samples to {args.out}",
+        f"Wrote {processed:,} loci{skip_note} for {len(sample_indexes):,} samples to {args.out}",
         file=sys.stderr,
     )
     return 0
@@ -654,6 +695,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--out", required=True, help="Output one-row-per-locus TSV; .gz/.bgz is compressed"
     )
     parser.add_argument("--samples", help="Optional file containing one VCF sample ID per line")
+    parser.add_argument(
+        "--min-motif-size",
+        type=int,
+        help="Minimum catalog motif length in bp (inclusive) for loci to include",
+    )
+    parser.add_argument(
+        "--max-motif-size",
+        type=int,
+        help="Maximum catalog motif length in bp (inclusive) for loci to include",
+    )
     parser.add_argument("--numrecords", type=int, help="Stop after this many successfully written loci")
     parser.add_argument(
         "--progress-every",
