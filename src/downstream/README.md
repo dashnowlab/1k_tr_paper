@@ -1,9 +1,9 @@
 # ATaRVa CN and LPS statistics
 
 `cn_lps_stats_atarva.py` reads an ATaRVa merged VCF once and writes one
-extended per-locus table containing CN statistics, DS-derived LPS statistics,
-CN/LPS comparisons, coefficient of variation for both measurements, genotype
-summaries, HWE, depth, and allele-balance QC.
+extended per-locus table containing CN statistics, DS-derived ATaRVa LPS,
+sequence-derived Danzi LPS, method-agreement fields, coefficient of variation,
+genotype summaries, HWE, depth, and allele-balance QC.
 
 ## Requirements
 
@@ -54,9 +54,10 @@ python .\cn_lps_stats_atarva.py `
   --out "..\..\data\1000g_output\1000g_ont_test.cn_lps_extended.tab"
 ```
 
-Keep `lpsSTR_atarva.py` in the same directory as
-`cn_lps_stats_atarva.py`, because the combined script imports its shared VCF
-and LPS parsing functions.
+Keep `lpsSTR_atarva.py` and `compare_lps_atarva_danzi.py` in the same directory
+as `cn_lps_stats_atarva.py`. The combined script imports shared VCF/DS parsing
+from the former and the validated Danzi search and motif canonicalization from
+the latter.
 
 ## Command-line options
 
@@ -70,7 +71,7 @@ Important options:
 
 | Option | Default | Description |
 |---|---:|---|
-| `--vcf PATH` | required | Input ATaRVa merged VCF. |
+| `--vcf PATH` | required | Input ATaRVa merged `.vcf`, `.vcf.gz`, or `.vcf.bgz`. |
 | `--out PATH` | required | Output `.tab` or `.tsv` file. If neither extension is supplied, `.tab` is added. |
 | `--samples PATH` | all samples | Text file containing one exact VCF sample name per line. |
 | `--numrecords N` | all loci | Process only the first `N` VCF records. Useful for a smoke test. |
@@ -100,9 +101,18 @@ The input must be an ATaRVa VCF with sample-level `GT`, `CN`, `DS`, `DP`, and
 `SD` FORMAT values. The script repairs the known merged-VCF case where `LPM`
 appears in the record FORMAT but has no header declaration or sample value.
 
-LPS is calculated from the ATaRVa motif-decomposition field (`DS`). It is not a
-TRGT-LPS HMM score. Missing DS is retained as missing rather than imputed,
-except that a called complete deletion with CN zero receives LPS zero.
+The original `lps_*` columns are calculated from the ATaRVa motif-decomposition
+field (`DS`) and remain in motif-copy units for backward compatibility. New
+`atarva_lps_bp_*` columns express those values in base pairs. New
+`danzi_lps_bp_*` columns apply the Danzi algorithm to the REF/ALT sequence
+selected by `GT`. Neither measurement is a TRGT-LPS HMM score.
+
+The appended method-comparison fields report exact base-pair agreement and
+canonical-motif agreement. This distinction is important when Danzi selects a
+long catalogue motif but ATaRVa describes a shorter nested repeat. Missing DS
+is retained as missing rather than imputed, except that a called complete
+deletion with CN zero receives LPS zero. Symbolic or unavailable REF/ALT allele
+sequences remain missing for Danzi.
 
 See [cn_lps_stats_atarva.md](cn_lps_stats_atarva.md) for formulas, denominators,
 HWE interpretation, and scientific limitations.

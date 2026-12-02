@@ -1,14 +1,16 @@
-"""Create an extended per-locus CN and ATaRVa-DS-derived LPS statistics table.
+"""Create an extended per-locus CN, ATaRVa LPS and Danzi LPS statistics table.
 
 The VCF is read once.  Total repeat copy-number (CN) and longest pure segment
 (LPS) statistics are reported in separate, explicitly prefixed column groups.
-LPS is calculated from FORMAT/DS for the locus motif, including cyclic rotations
-and reverse-complement rotations; it is not a TRGT-LPS HMM score.
+ATaRVa LPS is calculated from FORMAT/DS for the locus motif, including cyclic
+rotations and reverse-complement rotations. Danzi LPS is calculated from the
+REF/ALT allele sequence selected by GT. Neither value is a TRGT-LPS HMM score.
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import math
 import os
 import re
@@ -30,6 +32,7 @@ from lpsSTR_atarva import (
     _split_allele_values,
     longest_target_lps,
 )
+from compare_lps_atarva_danzi import canonical_motif, danzi_lps
 
 
 LOCUS_COLUMNS = [
@@ -72,6 +75,26 @@ QC_COLUMNS = [
     "allele_balance_outlier_count", "allele_balance_outlier_fraction",
 ]
 
+DANZI_COMPARISON_COLUMNS = [
+    "atarva_danzi_paired_alleles",
+    "atarva_danzi_mean_danzi_minus_atarva_bp",
+    "atarva_danzi_median_danzi_minus_atarva_bp",
+    "atarva_danzi_mean_absolute_difference_bp",
+    "atarva_danzi_exact_lps_bp_count",
+    "atarva_danzi_exact_lps_bp_fraction",
+    "atarva_danzi_same_canonical_motif_count",
+    "atarva_danzi_same_canonical_motif_fraction",
+    "atarva_danzi_smaller_count",
+    "atarva_danzi_equal_count",
+    "atarva_danzi_larger_count",
+]
+
+DANZI_QC_COLUMNS = [
+    "danzi_missing_lps_alleles",
+    "danzi_lps_coverage",
+    "danzi_lps_status",
+]
+
 OUTPUT_COLUMNS = (
     LOCUS_COLUMNS
     + [f"cn_{suffix}" for suffix in SUMMARY_SUFFIXES]
@@ -79,7 +102,19 @@ OUTPUT_COLUMNS = (
     + [f"lps_{suffix}" for suffix in SUMMARY_SUFFIXES]
     + COMPARISON_COLUMNS
     + QC_COLUMNS
+    + [f"atarva_lps_bp_{suffix}" for suffix in SUMMARY_SUFFIXES]
+    + [f"danzi_lps_bp_{suffix}" for suffix in SUMMARY_SUFFIXES]
+    + ["danzi_lps_motif_histogram", "danzi_lps_canonical_motif_histogram"]
+    + DANZI_COMPARISON_COLUMNS
+    + DANZI_QC_COLUMNS
 )
+
+
+@dataclass(frozen=True)
+class DanziAlleleMeasurement:
+    lps_bp: int
+    motif: str
+    canonical_motif: str
 
 
 @dataclass
@@ -105,6 +140,12 @@ class LocusData:
     diploid_cn_genotypes: list[tuple[float, float]]
     depths: list[float]
     allele_balances: list[float]
+    atarva_lps_bp_values: list[float]
+    danzi_lps_bp_values: list[float]
+    danzi_motifs: list[str]
+    danzi_canonical_motifs: list[str]
+    atarva_danzi_pairs: list[tuple[float, float, bool]]
+    missing_danzi_lps_alleles: int
 
 
 @dataclass
@@ -119,6 +160,12 @@ class MissingMotifLocus:
 
 def _warn(message: str) -> None:
     print(f"WARNING: {message}", file=sys.stderr)
+
+
+def _open_text(path: str) -> TextIO:
+    if path.lower().endswith((".gz", ".bgz")):
+        return gzip.open(path, "rt", encoding="utf-8")
+    return open(path, encoding="utf-8")
 
 
 def _fmt(value: float, precision: int = 6) -> str:
@@ -136,6 +183,11 @@ def _canonical(value: float) -> str:
 def _histogram(values: Sequence[float]) -> str:
     counts = Counter(values)
     return ",".join(f"{_canonical(value)}x:{counts[value]}" for value in sorted(counts)) or "."
+
+
+def _motif_histogram(values: Sequence[str]) -> str:
+    counts = Counter(values)
+    return ",".join(f"{motif}:{counts[motif]}" for motif in sorted(counts)) or "."
 
 
 def _distribution_summary(
@@ -233,6 +285,57 @@ def _comparison_summary(pairs: Sequence[tuple[float, int]]) -> list[str]:
     ]
 
 
+def _danzi_measurement(
+    allele_sequence: Optional[str], reference_motifs: Sequence[str]
+) -> Optional[DanziAlleleMeasurement]:
+    if allele_sequence is None or allele_sequence.startswith("<"):
+        return None
+    result = danzi_lps(allele_sequence, reference_motifs)
+    if result is None:
+        return None
+    lps_bp, motif = result
+    canonical = canonical_motif(motif)
+    if not canonical:
+        return None
+    return DanziAlleleMeasurement(lps_bp, motif, canonical)
+
+
+def _allele_sequences(ref: str, alt: str) -> list[Optional[str]]:
+    sequences: list[Optional[str]] = [ref]
+    if alt not in {"", "."}:
+        sequences.extend(
+            None if value.startswith("<") else value
+            for value in alt.split(",")
+        )
+    return sequences
+
+
+def _atarva_danzi_summary(
+    pairs: Sequence[tuple[float, float, bool]]
+) -> list[str]:
+    if not pairs:
+        return ["0", ".", ".", ".", "0", ".", "0", ".", "0", "0", "0"]
+    atarva = np.asarray([pair[0] for pair in pairs], dtype=float)
+    danzi = np.asarray([pair[1] for pair in pairs], dtype=float)
+    differences = danzi - atarva
+    total = len(pairs)
+    exact = int(np.sum(np.isclose(atarva, danzi)))
+    motif_agreement = sum(pair[2] for pair in pairs)
+    return [
+        str(total),
+        _fmt(float(np.mean(differences))),
+        _fmt(float(np.median(differences))),
+        _fmt(float(np.mean(np.abs(differences)))),
+        str(exact),
+        _fmt(exact / total),
+        str(motif_agreement),
+        _fmt(motif_agreement / total),
+        str(int(np.sum(danzi < atarva))),
+        str(int(np.sum(np.isclose(danzi, atarva)))),
+        str(int(np.sum(danzi > atarva))),
+    ]
+
+
 def _binomial_two_sided(successes: int, trials: int, probability: float) -> float:
     if trials == 0:
         return math.nan
@@ -268,7 +371,12 @@ def _hwe(genotypes: Sequence[tuple[float, float]]) -> float:
 
 
 def _sample_values(
-    sample_text: str, format_keys: Sequence[str], motif: str
+    sample_text: str,
+    format_keys: Sequence[str],
+    motif: str,
+    allele_sequences: Sequence[Optional[str]],
+    reference_motifs: Sequence[str],
+    danzi_cache: dict[str, Optional[DanziAlleleMeasurement]],
 ) -> dict[str, object]:
     fields = dict(zip(format_keys, sample_text.split(":"))) if sample_text not in {"", "."} else {}
     genotype_text = fields.get("GT", ".")
@@ -291,12 +399,45 @@ def _sample_values(
     ds_fields = align_to_raw_gt(fields.get("DS", "."))
     cn_values: list[Optional[float]] = [_parse_float(value) for value in cn_fields]
     lps_values: list[Optional[int]] = []
+    atarva_lps_bp_values: list[float] = []
+    danzi_values: list[Optional[DanziAlleleMeasurement]] = []
+    for allele_index_text in called_gt:
+        try:
+            allele_index = int(allele_index_text)
+        except ValueError:
+            sequence = None
+        else:
+            sequence = (
+                allele_sequences[allele_index]
+                if 0 <= allele_index < len(allele_sequences)
+                else None
+            )
+        if sequence is None:
+            danzi_values.append(None)
+            continue
+        if sequence not in danzi_cache:
+            danzi_cache[sequence] = _danzi_measurement(sequence, reference_motifs)
+        danzi_values.append(danzi_cache[sequence])
+
     pairs: list[tuple[float, int]] = []
-    for cn_value, ds_value in zip(cn_values, ds_fields):
+    atarva_danzi_pairs: list[tuple[float, float, bool]] = []
+    atarva_canonical_motif = canonical_motif(motif)
+    for cn_value, ds_value, danzi_value in zip(cn_values, ds_fields, danzi_values):
         lps = longest_target_lps(ds_value, motif) if ds_value is not None else None
         if lps is None and cn_value == 0:
             lps = 0
         lps_values.append(lps)
+        if lps is not None:
+            atarva_lps_bp = float(lps * len(motif))
+            atarva_lps_bp_values.append(atarva_lps_bp)
+            if danzi_value is not None:
+                atarva_danzi_pairs.append(
+                    (
+                        atarva_lps_bp,
+                        float(danzi_value.lps_bp),
+                        atarva_canonical_motif == danzi_value.canonical_motif,
+                    )
+                )
         if cn_value is not None and lps is not None:
             pairs.append((cn_value, lps))
 
@@ -317,9 +458,19 @@ def _sample_values(
         "called_alleles": len(called_gt),
         "cn_values": [value for value in cn_values if value is not None],
         "lps_values": [value for value in lps_values if value is not None],
+        "atarva_lps_bp_values": atarva_lps_bp_values,
+        "danzi_lps_bp_values": [
+            float(value.lps_bp) for value in danzi_values if value is not None
+        ],
+        "danzi_motifs": [value.motif for value in danzi_values if value is not None],
+        "danzi_canonical_motifs": [
+            value.canonical_motif for value in danzi_values if value is not None
+        ],
+        "atarva_danzi_pairs": atarva_danzi_pairs,
         "pairs": pairs,
         "missing_cn": sum(value is None for value in cn_values),
         "missing_lps": sum(value is None for value in lps_values),
+        "missing_danzi_lps": sum(value is None for value in danzi_values),
         "partial": not complete_cn,
         "cn_genotype": cn_genotype,
         "depth": depth,
@@ -340,15 +491,17 @@ def _parse_locus(
         fields.pop()
     if len(fields) != expected_columns:
         raise ValueError(f"line {line_number}: expected {expected_columns} columns, found {len(fields)}")
-    chrom, pos_text, record_id, ref, _alt, _qual, _filter, info_text, format_text = fields[:9]
+    chrom, pos_text, record_id, ref, alt, _qual, _filter, info_text, format_text = fields[:9]
     try:
         pos = int(pos_text)
     except ValueError as error:
         raise ValueError(f"line {line_number}: invalid POS {pos_text!r}") from error
     info = _parse_info(info_text)
-    motif = info.get("MOTIF", "").upper()
-    if not motif:
+    motif_text = info.get("MOTIF", "").upper()
+    reference_motifs = [value for value in motif_text.split(",") if value]
+    if not reference_motifs:
         raise ValueError(f"line {line_number}: missing INFO/MOTIF")
+    motif = reference_motifs[0]
     try:
         start = int(info.get("START", pos - 1))
         end = int(info.get("END", start + len(ref)))
@@ -369,17 +522,38 @@ def _parse_locus(
     diploid_genotypes: list[tuple[float, float]] = []
     depths: list[float] = []
     balances: list[float] = []
+    atarva_lps_bp_values: list[float] = []
+    danzi_lps_bp_values: list[float] = []
+    danzi_motifs: list[str] = []
+    danzi_canonical_motifs: list[str] = []
+    atarva_danzi_pairs: list[tuple[float, float, bool]] = []
+    missing_danzi_lps = 0
+    sequences = _allele_sequences(ref, alt)
+    danzi_cache: dict[str, Optional[DanziAlleleMeasurement]] = {}
     for sample_index in sample_indexes:
-        sample = _sample_values(fields[9 + sample_index], format_keys, motif)
+        sample = _sample_values(
+            fields[9 + sample_index],
+            format_keys,
+            motif,
+            sequences,
+            reference_motifs,
+            danzi_cache,
+        )
         if not sample.get("called"):
             continue
         called_samples += 1
         called_alleles += int(sample["called_alleles"])
         cn_values.extend(sample["cn_values"])
         lps_values.extend(sample["lps_values"])
+        atarva_lps_bp_values.extend(sample["atarva_lps_bp_values"])
+        danzi_lps_bp_values.extend(sample["danzi_lps_bp_values"])
+        danzi_motifs.extend(sample["danzi_motifs"])
+        danzi_canonical_motifs.extend(sample["danzi_canonical_motifs"])
+        atarva_danzi_pairs.extend(sample["atarva_danzi_pairs"])
         pairs.extend(sample["pairs"])
         missing_cn += int(sample["missing_cn"])
         missing_lps += int(sample["missing_lps"])
+        missing_danzi_lps += int(sample["missing_danzi_lps"])
         partial += int(sample["partial"])
         genotype = sample["cn_genotype"]
         if len(genotype) == 2:
@@ -401,6 +575,8 @@ def _parse_locus(
         chrom, start, end, locus_id, motif, ref_cn, cn_values, lps_values, pairs,
         called_samples, called_alleles, diploid, haploid, homozygous, heterozygous,
         partial, missing_cn, missing_lps, diploid_genotypes, depths, balances,
+        atarva_lps_bp_values, danzi_lps_bp_values, danzi_motifs,
+        danzi_canonical_motifs, atarva_danzi_pairs, missing_danzi_lps,
     ), repaired
 
 
@@ -514,6 +690,21 @@ def _qc_fields(data: LocusData, args: argparse.Namespace, total_samples: int) ->
     ]
 
 
+def _danzi_qc_fields(data: LocusData) -> list[str]:
+    status = (
+        "complete" if data.missing_danzi_lps_alleles == 0
+        else "partial" if data.danzi_lps_bp_values else "unavailable"
+    )
+    return [
+        str(data.missing_danzi_lps_alleles),
+        _fmt(
+            len(data.danzi_lps_bp_values) / data.called_alleles
+            if data.called_alleles else math.nan
+        ),
+        status,
+    ]
+
+
 def _write_locus(output: TextIO, data: LocusData, args: argparse.Namespace, total_samples: int) -> None:
     row = [
         data.chrom, str(data.start), str(data.end), data.locus_id, data.motif,
@@ -523,6 +714,12 @@ def _write_locus(output: TextIO, data: LocusData, args: argparse.Namespace, tota
         *_distribution_summary(data.lps_values, args.rare_allele_threshold),
         *_comparison_summary(data.paired_values),
         *_qc_fields(data, args, total_samples),
+        *_distribution_summary(data.atarva_lps_bp_values, args.rare_allele_threshold),
+        *_distribution_summary(data.danzi_lps_bp_values, args.rare_allele_threshold),
+        _motif_histogram(data.danzi_motifs),
+        _motif_histogram(data.danzi_canonical_motifs),
+        *_atarva_danzi_summary(data.atarva_danzi_pairs),
+        *_danzi_qc_fields(data),
     ]
     if len(row) != len(OUTPUT_COLUMNS):
         raise ValueError(f"internal error: produced {len(row)} fields for {len(OUTPUT_COLUMNS)} columns")
@@ -541,6 +738,7 @@ def _write_missing_motif_locus(output: TextIO, data: MissingMotifLocus) -> None:
     ]
     row.extend(["NA"] * (len(OUTPUT_COLUMNS) - len(row)))
     row[OUTPUT_COLUMNS.index("lps_status")] = "missing_motif"
+    row[OUTPUT_COLUMNS.index("danzi_lps_status")] = "missing_motif"
     output.write("\t".join(row) + "\n")
 
 
@@ -577,9 +775,10 @@ def main(args: argparse.Namespace) -> int:
         return 1
 
     processed = repairs = missing_motif_records = total_called = total_cn = total_lps = 0
+    total_danzi_lps = 0
     start_time = time.time()
     try:
-        with open(args.vcf, encoding="utf-8") as input_handle:
+        with _open_text(args.vcf) as input_handle:
             declared_formats, samples, records = _iter_vcf(input_handle)
             sample_indexes = _selected_sample_indexes(samples, args.samples)
             with open(output_path, "w", encoding="utf-8", newline="") as output_handle:
@@ -609,6 +808,7 @@ def main(args: argparse.Namespace) -> int:
                     total_called += data.called_alleles
                     total_cn += len(data.cn_values)
                     total_lps += len(data.lps_values)
+                    total_danzi_lps += len(data.danzi_lps_bp_values)
                     if processed % 1000 == 0:
                         output_handle.flush()
                         elapsed = time.time() - start_time
@@ -623,7 +823,8 @@ def main(args: argparse.Namespace) -> int:
     elapsed = time.time() - start_time
     print(
         f"Processed {processed:,} loci and {total_called:,} called alleles in {elapsed:.2f}s. "
-        f"Measured CN for {total_cn:,} and LPS for {total_lps:,} alleles; "
+        f"Measured CN for {total_cn:,}, ATaRVa-DS LPS for {total_lps:,}, and "
+        f"Danzi LPS for {total_danzi_lps:,} alleles; "
         f"retained {missing_motif_records:,} supported missing-motif records; "
         f"repaired {repairs:,} phantom-LPM schemas. Output: {output_path}"
     )

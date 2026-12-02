@@ -1,16 +1,45 @@
 # Scientific definitions and validation
 
-`cn_lps_stats_atarva.py` summarizes two different allele measurements:
+`cn_lps_stats_atarva.py` summarizes three allele measurements:
 
 - **CN** is the total repeat copy number reported in ATaRVa `FORMAT/CN`.
 - **LPS** is the longest uninterrupted target-motif run reconstructed from
   ATaRVa `FORMAT/DS`. Cyclic motif rotations and reverse-complement rotations
   are treated as equivalent. This is an ATaRVa-DS-derived measurement, not the
   TRGT-LPS HMM score.
+- **Danzi LPS** is the longest exact repeated segment found by the released
+  Danzi algorithm in the REF/ALT sequence selected by `FORMAT/GT`. The search
+  first evaluates `INFO/MOTIF` and can then identify a novel repeated k-mer.
 
 Missing DS is not imputed, except that a called allele with CN zero is assigned
 LPS zero. Consequently, CN and LPS denominators can differ. The table reports
 those denominators and missing counts explicitly.
+
+The original `lps_*` columns remain in target-motif copies. The appended
+`atarva_lps_bp_*` columns multiply those values by the target motif length, and
+the appended `danzi_lps_bp_*` columns are natively measured in base pairs.
+Only these explicit base-pair columns are used for ATaRVa-Danzi agreement.
+
+## ATaRVa-Danzi agreement
+
+Danzi is run once per distinct allele sequence within each locus and reused for
+all samples carrying that sequence. `danzi_lps_motif_histogram` records which
+motif Danzi selected; the canonical histogram reduces exact composite motifs
+and treats cyclic rotations and reverse complements as equivalent.
+
+Agreement fields use only alleles measurable by both methods:
+
+- Difference is `Danzi LPS bp - ATaRVa LPS bp`.
+- Mean absolute difference ignores direction.
+- Exact agreement compares base-pair LPS values.
+- Canonical-motif agreement compares the ATaRVa target motif with the motif
+  selected by Danzi after canonicalization.
+- A high numeric correlation must not be interpreted as method agreement when
+  canonical motifs differ. Such loci should be reported as a separate stratum.
+
+Danzi values are missing for symbolic alleles and allele indexes without an
+available sequence. The `danzi_lps_coverage` and `danzi_lps_status` fields make
+that denominator explicit.
 
 ## Distribution definitions
 
