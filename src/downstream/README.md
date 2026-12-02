@@ -107,31 +107,6 @@ except that a called complete deletion with CN zero receives LPS zero.
 See [cn_lps_stats_atarva.md](cn_lps_stats_atarva.md) for formulas, denominators,
 HWE interpretation, and scientific limitations.
 
-## Repair records joined by missing newlines
-
-If a malformed merged VCF contains two or more records joined on one physical
-line, scan the entire file without writing output:
-
-```powershell
-python .\src\downstream\repair_joined_vcf_records.py `
-  --input ".\data\1000g_output\1000g_ont_test.vcf" `
-  --check-only
-```
-
-Create a validated repaired copy:
-
-```powershell
-python .\src\downstream\repair_joined_vcf_records.py `
-  --input ".\data\1000g_output\1000g_ont_test.vcf" `
-  --output ".\data\1000g_output\1000g_ont_test.fixed.vcf"
-```
-
-The repair utility derives the expected width from the VCF header, fixes every
-unambiguous missing-newline join, normalizes trailing empty fields, and validates
-all records. It writes through a temporary file, never overwrites an existing
-output, and removes the temporary output if any record cannot be repaired
-safely.
-
 ## Compare native ATaRVa and Danzi LPS
 
 `compare_lps_atarva_danzi.py` writes one row per locus with matched population
