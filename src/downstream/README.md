@@ -17,83 +17,33 @@ available:
 python -m pip install numpy
 ```
 
-## Run from the repository root
+## Run the script
 
-Open PowerShell and change to the project directory:
+Open PowerShell and move to the repository:
 
 ```powershell
 Set-Location "C:\Users\aelbay\OneDrive - The University of Colorado Denver\Desktop\Work\Projects\1k_tr_paper"
 ```
 
-Run the complete CN/LPS analysis:
+Run the complete analysis using a merged ATaRVa VCF:
 
 ```powershell
 python .\src\downstream\cn_lps_stats_atarva.py `
-  --vcf ".\data\1000g_output\1000g_ont_test.vcf" `
-  --out ".\data\1000g_output\1000g_ont_test.cn_lps_extended.tab"
+  --vcf "PATH\TO\merged.atarva.vcf.gz" `
+  --out ".\data\1000g_output\cn_lps_stats_with_danzi.tsv"
 ```
 
-The resulting table is:
-
-```text
-data\1000g_output\1000g_ont_test.cn_lps_extended.tab
-```
-
-The `data/1000g_output/` directory is ignored by Git, so generated tables and
-the large input VCF will not be committed accidentally.
-
-## Run from the downstream directory
-
-The script can also be run while the current directory is `src/downstream`:
-
-```powershell
-Set-Location .\src\downstream
-
-python .\cn_lps_stats_atarva.py `
-  --vcf "..\..\data\1000g_output\1000g_ont_test.vcf" `
-  --out "..\..\data\1000g_output\1000g_ont_test.cn_lps_extended.tab"
-```
-
-Keep `lpsSTR_atarva.py` and `compare_lps_atarva_danzi.py` in the same directory
-as `cn_lps_stats_atarva.py`. The combined script imports shared VCF/DS parsing
-from the former and the validated Danzi search and motif canonicalization from
-the latter.
-
-## Command-line options
-
-Show the complete help message:
-
-```powershell
-python .\src\downstream\cn_lps_stats_atarva.py --help
-```
-
-Important options:
-
-| Option | Default | Description |
-|---|---:|---|
-| `--vcf PATH` | required | Input ATaRVa merged `.vcf`, `.vcf.gz`, or `.vcf.bgz`. |
-| `--out PATH` | required | Output `.tab` or `.tsv` file. If neither extension is supplied, `.tab` is added. |
-| `--samples PATH` | all samples | Text file containing one exact VCF sample name per line. |
-| `--numrecords N` | all loci | Process only the first `N` VCF records. Useful for a smoke test. |
-| `--rare-allele-threshold X` | `0.01` | An allele category is rare when its frequency is strictly below `X`. |
-| `--low-depth-threshold X` | `10` | A measured sample is low depth when `DP < X`. |
-| `--allele-balance-min X` | `0.2` | Lower bound of the accepted allele-balance interval. |
-| `--allele-balance-max X` | `0.8` | Upper bound of the accepted allele-balance interval. |
-
-## Quick smoke test
-
-Process only the first ten loci and write a temporary output table:
+For a quick test using only the first 100 loci:
 
 ```powershell
 python .\src\downstream\cn_lps_stats_atarva.py `
-  --vcf ".\data\1000g_output\1000g_ont_test.vcf" `
-  --out ".\data\1000g_output\cn_lps_smoke_test.tab" `
-  --numrecords 10
+  --vcf "PATH\TO\merged.atarva.vcf.gz" `
+  --out ".\data\1000g_output\cn_lps_stats_with_danzi_test.tsv" `
+  --numrecords 100
 ```
 
-The terminal summary reports the number of processed loci, called alleles, CN
-measurements, LPS measurements, and repaired phantom-LPM schemas. A successful
-run exits with code zero.
+Replace `PATH\TO\merged.atarva.vcf.gz` with the full path to the input VCF.
+The output is written under `data\1000g_output`.
 
 ## Input assumptions
 
