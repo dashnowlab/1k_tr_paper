@@ -32,6 +32,19 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 - **B. Across loci.** Plot the cumulative distribution of locus-level expansion frequency for each superpopulation. Start with separate panels for autosomal trinucleotide repeats in CDS and introns. Include zero frequencies.
 - **C. Same-locus comparison.** For a population pair, plot the expansion frequency at each locus in one population against its frequency in the other. Add an equal-frequency diagonal and use point density if there is substantial overlap.
 
+## Figure 5. Enhancer overlap and gene constraint
+
+- **A. Enhancer overlap within genomic regions.** Add a separate flag for overlap with a GRCh38 ENCODE enhancer-like element. Keep the original region label so an intronic repeat can also be enhancer-positive. Within each region, plot side-by-side distributions of locus-level CN heterozygosity, CN entropy, and expanded-allele fraction for repeats with and without overlap. Start with introns, stratify by motif size, and compare loci of similar reference length and callability. Show locus counts and record the annotation release, element classes, and tissue scope. Interpret differences as associations.
+- **B. Gene constraint and repeat diversity.** Start with CDS repeats assigned unambiguously to one gene. Join a versioned gnomAD constraint table by gene identifier. Plot median CN entropy and heterozygosity by LOEUF decile, then repeat with pLI bins (proposed: <0.1, 0.1 to <0.9, and ≥0.9). Lower LOEUF and higher pLI indicate greater loss-of-function constraint. Define LOEUF deciles over scored genes before joining repeats. Show both gene and locus counts, report missing scores, and resample by gene for uncertainty intervals.
+- **C. Gene constraint and HWE.** Reuse those bins to plot the fraction of eligible loci flagged by the Figure 6 analysis within each superpopulation. Show the number tested and compare groups with similar diploid sample counts.
+
+## Figure 6. Loci showing departures from Hardy–Weinberg equilibrium
+
+- **Test definition.** First validate the script's heterozygote-count binomial test against the intended HWE method. Calculate HWE within superpopulations using autosomal loci and complete diploid CN genotypes. Record the minimum sample count and treatment of monomorphic loci before testing.
+- **A. P-value distributions.** Plot histograms of raw HWE p-values by motif-size bin, then by genomic region, with the number tested in each panel. Discrete p-values and small genotype counts affect the shape.
+- **B. Frequency of departures.** As a proposed rule, apply Benjamini–Hochberg correction across all eligible loci within each superpopulation before grouping for plots. Show the percentage with adjusted p < 0.05 by motif size and genomic region, alongside the numerator and denominator.
+- **C. Direction and QC.** Plot observed minus expected heterozygosity for flagged loci, using the same complete diploid genotypes for both estimates. Distinguish excess from deficit and examine call rate, depth, and allele balance at outliers before biological interpretation.
+
 ## Inputs and decisions before plotting
 
 - Use one GRCh38 annotation release. Define the promoter window relative to the strand-aware transcription start site (1 kb upstream is a candidate). Document how transcript disagreements, overlapping categories, and repeats crossing boundaries are resolved. Verify that every locus counted in Figure 1A receives exactly one category in 1B. An optional all-exon summary can aggregate the exonic categories separately.
