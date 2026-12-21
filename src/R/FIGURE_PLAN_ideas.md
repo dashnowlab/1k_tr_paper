@@ -36,14 +36,26 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 
 - **A. Enhancer overlap within genomic regions.** Add a separate flag for overlap with a GRCh38 ENCODE enhancer-like element. Keep the original region label so an intronic repeat can also be enhancer-positive. Within each region, plot side-by-side distributions of locus-level CN heterozygosity, CN entropy, and expanded-allele fraction for repeats with and without overlap. Start with introns, stratify by motif size, and compare loci of similar reference length and callability. Show locus counts and record the annotation release, element classes, and tissue scope. Interpret differences as associations.
 - **B. Gene constraint and repeat diversity.** Start with CDS repeats assigned unambiguously to one gene. Join a versioned gnomAD constraint table by gene identifier. Plot median CN entropy and heterozygosity by LOEUF decile, then repeat with pLI bins (proposed: <0.1, 0.1 to <0.9, and ≥0.9). Lower LOEUF and higher pLI indicate greater loss-of-function constraint. Define LOEUF deciles over scored genes before joining repeats. Show both gene and locus counts, report missing scores, and resample by gene for uncertainty intervals.
-- **C. Gene constraint and HWE.** Reuse those bins to plot the fraction of eligible loci flagged by the Figure 6 analysis within each superpopulation. Show the number tested and compare groups with similar diploid sample counts.
+- **C. Gene constraint and HWE.** Reuse those bins to plot the fraction of eligible loci with a significant locus-wide `hwep`. Proposed threshold: Benjamini–Hochberg adjusted p < 0.05 across eligible loci within each superpopulation before grouping by constraint. Show the number tested and compare groups with similar diploid sample counts.
 
 ## Figure 6. Loci showing departures from Hardy–Weinberg equilibrium
 
-- **Test definition.** First validate the script's heterozygote-count binomial test against the intended HWE method. Calculate HWE within superpopulations using autosomal loci and complete diploid CN genotypes. Record the minimum sample count and treatment of monomorphic loci before testing.
-- **A. P-value distributions.** Plot histograms of raw HWE p-values by motif-size bin, then by genomic region, with the number tested in each panel. Discrete p-values and small genotype counts affect the shape.
-- **B. Frequency of departures.** As a proposed rule, apply Benjamini–Hochberg correction across all eligible loci within each superpopulation before grouping for plots. Show the percentage with adjusted p < 0.05 by motif size and genomic region, alongside the numerator and denominator.
-- **C. Direction and QC.** Plot observed minus expected heterozygosity for flagged loci, using the same complete diploid genotypes for both estimates. Distinguish excess from deficit and examine call rate, depth, and allele balance at outliers before biological interpretation.
+Use the existing locus-wide `hwep` for panels A and B. The script uses a two-sided binomial test of the total heterozygote count against expected heterozygosity from CN allele frequencies. Validate the calculation and retain full-precision p-values for analysis. Use autosomal loci with complete diploid CN genotypes and calculate the statistic within each superpopulation. Define callability, minimum sample count, and treatment of monomorphic loci in advance.
+
+- **A. HWE by genomic region.** Plot distributions of raw locus-wide p-values for the seven genomic categories in Figure 1B. Label the number of tested loci per group.
+- **B. HWE by motif size.** Repeat the plot for motif sizes 1, 2, 3, 4, 5, 6, 7–10, and 11+ bp. Use the same axes, histogram breaks, and superpopulation facets as panel A. Interpret the distributions in light of sample size and the discreteness of the test.
+
+### Companion table C. Exonic repeat alleles with depleted homozygous genotypes
+
+Screen all eligible autosomal exonic target alleles regardless of their locus-wide `hwep`. Define allele-count and genotype-quality criteria before inspecting homozygote counts. Within each superpopulation, tabulate complete diploid individuals carrying zero, one, or two copies of each target nonreference CN allele. For example, for target CN 18, an 18/22 genotype contributes one copy and an 18/18 genotype contributes two.
+
+Use a one-sided exact HWE test for target-homozygote depletion (heterozygote excess). Correct for multiple testing across the prespecified set of eligible allele–population tests, then display candidates with zero observed homozygotes and significant adjusted p-values. Review candidate call rates, depth, and allele balance. Annotate the resulting genes with mouse ortholog and knockout evidence, distinguishing documented embryonic lethality from death of unspecified timing before weaning.
+
+Each row represents one locus, target CN allele, and superpopulation.
+
+| Locus and gene | Repeat allele | Population | Homozygote depletion | Mouse evidence |
+| --- | --- | --- | --- | --- |
+| Locus ID, gene, exonic region | Motif, reference CN, target CN | Superpopulation, callable diploid count (N), target allele frequency (q) | Observed homozygotes, expected homozygotes (Nq²), adjusted allele-specific p-value | Ortholog, knockout phenotype, source |
 
 ## Inputs and decisions before plotting
 
