@@ -4,6 +4,8 @@ How do tandem-repeat diversity, allele lengths, and allele frequencies vary with
 
 ## Figure 1. Loci and samples represented in the analysis
 
+**Plot types.** Place log-scale count bars side by side (A–B). Use horizontal bars for density (C) and box plots for call rate and reference tract length (D–E).
+
 Place A and B side by side. Use the same callable loci and log10 count scale for both, with ticks labeled in counts (1, 10, 100, …). Label empty bins with a zero.
 
 | Panel | Plot | Axes and interpretation |
@@ -16,11 +18,15 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 
 ## Figure 2. Copy-number diversity
 
+**Plot types.** Use median dots with interquartile ranges (A), percentage bars (B), and paired sets of CDS and intron box plots within reference-CN bins (C).
+
 - **A. Heterozygosity.** For each region, plot median `cn_heterozygosity` and its interquartile range by motif size, weighting each locus equally. This statistic estimates the probability that two sampled alleles differ in copy number.
 - **B. Invariant loci.** Show the percentage of loci with zero CN heterozygosity in each region and motif-size group. Count loci with sufficient CN observations and report the denominator for each group.
 - **C. Matched coding comparison.** Compare locus-level heterozygosity for trinucleotide repeats in CDS and introns within similar `ref_cn` ranges.
 
 ## Figure 3. Reference-relative allele lengths and repeat interruptions
+
+**Plot types.** Use 100% stacked bars (A), faceted box plots (B), and locus-level scatterplots (C–E). For dense panels, use hexagonal bins colored by locus count. Include an equality diagonal in D.
 
 - **A. How representative is GRCh38?** Compare `ref_cn` with the allele counts in `cn_allele_histogram` at each callable locus. Classify the reference CN as the sole most common allele, tied for most common, observed at a lower frequency, or unobserved. Use a stacked bar for each Figure 1A motif-size bin and report the number of loci with measured CN. Determine ties from the counts.
 - **B. Expansion frequency.** Plot the distribution of `cn_expanded_allele_fraction` by region and motif size. The numerator counts alleles with CN strictly greater than the GRCh38 reference CN. The denominator counts alleles with measured CN. Include loci with zero expanded alleles. Repeat the CDS–intron comparison among loci where the reference CN is the sole most common allele and compare it with the result for all eligible loci.
@@ -30,11 +36,15 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 
 ## Figure 4. Population-specific allele frequencies
 
+**Plot types.** Use aligned allele-frequency bars (A), cumulative distribution curves (B), and a frequency-versus-frequency scatterplot with a diagonal and linear axes including zero (C). An optional supplement could show ranked stacked bars per person within each population, partitioning called alleles into gains and losses relative to GRCh38 on a common locus set.
+
 - **A. Selected loci.** Plot copy number on x and within-superpopulation allele frequency on y. Use aligned panels with the same axes, mark the reference CN, and show the measured allele count for each population.
 - **B. Across loci.** Plot the cumulative distribution of locus-level expansion frequency for each superpopulation. Start with separate panels for autosomal trinucleotide repeats in CDS and introns. Include zero frequencies.
 - **C. Same-locus comparison.** For a population pair, plot the expansion frequency at each locus in one population against its frequency in the other. Add an equal-frequency diagonal and use point density if there is substantial overlap.
 
 ## Figure 5. Enhancer overlap, gene constraint, and pathway enrichment
+
+**Plot types.** Use side-by-side box plots for enhancer overlap (A) and binned dot plots for constraint (B–C). For B, show gene-resampled intervals and optionally facet by CDS, 5′ UTR, 3′ UTR, and intron on shared axes. For D, use a horizontal pathway dot plot with fold enrichment on x and contributing gene count as dot size.
 
 - **A. Enhancer overlap within genomic regions.** Add a separate flag for overlap with a GRCh38 ENCODE enhancer-like element. Keep the original region label so an intronic repeat can also be enhancer-positive. Within each region, plot side-by-side distributions of locus-level CN heterozygosity, CN entropy, and expanded-allele fraction for repeats with and without overlap. Start with introns, stratify by motif size, and compare loci of similar reference length and callability. Show locus counts and record the annotation release, element classes, and tissue scope. Interpret differences as associations.
 - **B. Gene constraint and repeat diversity.** Start with CDS repeats assigned unambiguously to one gene. Join a versioned gnomAD constraint table by gene identifier. Plot median CN entropy and heterozygosity by LOEUF decile, then repeat with pLI bins (proposed: <0.1, 0.1 to <0.9, and ≥0.9). Lower LOEUF and higher pLI indicate greater loss-of-function constraint. Define LOEUF deciles over scored genes before joining repeats. Show both gene and locus counts, report missing scores, and resample by gene for uncertainty intervals.
@@ -43,6 +53,8 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 - **D. Pathway enrichment among genes with low-diversity coding repeats.** For each callable CDS repeat assigned to one gene, score its CN heterozygosity relative to other CDS repeats with similar motif size, reference tract length, and callable allele count. Take the median locus score per gene and prespecify the cutoff for low diversity before testing pathways. Test human Reactome pathways for overrepresentation, counting each gene once and using all eligible scored genes as the background. Record the Reactome release and gene-ID mapping coverage. Plot observed-to-expected gene count ratios, report observed counts and p-values adjusted across tested pathways, and list the contributing genes so readers can assess overlap among pathways.
 
 ## Figure 6. Loci showing departures from Hardy–Weinberg equilibrium
+
+**Plot types.** Use faceted p-value histograms with identical bins (A–B). An optional ternary plot per superpopulation can accompany Table C: place each eligible target CN allele by its zero-, one-, and two-copy genotype proportions, overlay the HWE curve, and highlight significant zero-homozygote candidates from the allele-specific test.
 
 Use the existing locus-wide `hwep` for panels A and B. The script uses a two-sided binomial test of the total heterozygote count against expected heterozygosity from CN allele frequencies. Validate the calculation and retain full-precision p-values for analysis. Use autosomal loci with complete diploid CN genotypes and calculate the statistic within each superpopulation. Define callability, minimum sample count, and treatment of monomorphic loci in advance.
 
