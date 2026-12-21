@@ -20,11 +20,13 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 - **B. Invariant loci.** Show the percentage of loci with zero CN heterozygosity in each region and motif-size group. Count loci with sufficient CN observations and report the denominator for each group.
 - **C. Matched coding comparison.** Compare locus-level heterozygosity for trinucleotide repeats in CDS and introns within similar `ref_cn` ranges.
 
-## Figure 3. Frequency, size, and direction of reference-relative changes
+## Figure 3. Reference-relative allele lengths and repeat interruptions
 
-- **A. Frequency.** Plot the distribution of `cn_expanded_allele_fraction` by region and motif size. The numerator counts alleles with CN strictly greater than the GRCh38 reference CN. The denominator counts alleles with measured CN. Include loci with zero expanded alleles.
-- **B. Size.** Plot expansion frequency against median gain among expanded alleles, one point per locus. From `cn_allele_histogram`, take the count-weighted median of positive `CN − ref_cn` values. Report the gain in copies and multiply by motif length for bp. Report how many loci have at least one expanded allele. An optional upper-tail summary is `(cn_99th_percentile − ref_cn) × motif_length`.
-- **C. Direction.** Plot `cn_contracted_allele_fraction` on x and `cn_expanded_allele_fraction` on y. A diagonal marks equal frequencies. These comparisons describe allele lengths relative to GRCh38. Estimating mutation rates would require transmission or ancestral-state information.
+- **A. How representative is GRCh38?** Compare `ref_cn` with the allele counts in `cn_allele_histogram` at each callable locus. Classify the reference CN as the sole most common allele, tied for most common, observed at a lower frequency, or unobserved. Use a stacked bar for each Figure 1A motif-size bin and report the number of loci with measured CN. Determine ties from the counts.
+- **B. Expansion frequency.** Plot the distribution of `cn_expanded_allele_fraction` by region and motif size. The numerator counts alleles with CN strictly greater than the GRCh38 reference CN. The denominator counts alleles with measured CN. Include loci with zero expanded alleles. Repeat the CDS–intron comparison among loci where the reference CN is the sole most common allele and compare it with the result for all eligible loci.
+- **C. Expansion size.** Plot expansion frequency against median gain among expanded alleles, one point per locus. From `cn_allele_histogram`, take the count-weighted median of positive `CN − ref_cn` values. Report the gain in copies and multiply by motif length for bp. Report how many loci have at least one expanded allele. An optional upper-tail summary is `(cn_99th_percentile − ref_cn) × motif_length`.
+- **D. Direction.** Plot `cn_contracted_allele_fraction` on x and `cn_expanded_allele_fraction` on y. A diagonal marks equal frequencies. These comparisons describe allele lengths relative to GRCh38. Estimating mutation rates would require transmission or ancestral-state information.
+- **E. Are interruptions associated with CN diversity?** Plot locus-level `interrupted_allele_fraction` on x and `cn_heterozygosity` on y in separate STR and VNTR panels. Prespecify the STR/VNTR cutoff and minimum paired CN/LPS coverage. Compare loci of similar motif size and reference tract length within each panel. Report locus counts and the distribution of paired allele counts. Interpret the relationship as a cross-locus association.
 
 ## Figure 4. Population-specific allele frequencies
 
@@ -32,11 +34,13 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 - **B. Across loci.** Plot the cumulative distribution of locus-level expansion frequency for each superpopulation. Start with separate panels for autosomal trinucleotide repeats in CDS and introns. Include zero frequencies.
 - **C. Same-locus comparison.** For a population pair, plot the expansion frequency at each locus in one population against its frequency in the other. Add an equal-frequency diagonal and use point density if there is substantial overlap.
 
-## Figure 5. Enhancer overlap and gene constraint
+## Figure 5. Enhancer overlap, gene constraint, and pathway enrichment
 
 - **A. Enhancer overlap within genomic regions.** Add a separate flag for overlap with a GRCh38 ENCODE enhancer-like element. Keep the original region label so an intronic repeat can also be enhancer-positive. Within each region, plot side-by-side distributions of locus-level CN heterozygosity, CN entropy, and expanded-allele fraction for repeats with and without overlap. Start with introns, stratify by motif size, and compare loci of similar reference length and callability. Show locus counts and record the annotation release, element classes, and tissue scope. Interpret differences as associations.
 - **B. Gene constraint and repeat diversity.** Start with CDS repeats assigned unambiguously to one gene. Join a versioned gnomAD constraint table by gene identifier. Plot median CN entropy and heterozygosity by LOEUF decile, then repeat with pLI bins (proposed: <0.1, 0.1 to <0.9, and ≥0.9). Lower LOEUF and higher pLI indicate greater loss-of-function constraint. Define LOEUF deciles over scored genes before joining repeats. Show both gene and locus counts, report missing scores, and resample by gene for uncertainty intervals.
 - **C. Gene constraint and HWE.** Reuse those bins to plot the fraction of eligible loci with a significant locus-wide `hwep`. Proposed threshold: Benjamini–Hochberg adjusted p < 0.05 across eligible loci within each superpopulation before grouping by constraint. Show the number tested and compare groups with similar diploid sample counts.
+
+- **D. Pathway enrichment among genes with low-diversity coding repeats.** For each callable CDS repeat assigned to one gene, score its CN heterozygosity relative to other CDS repeats with similar motif size, reference tract length, and callable allele count. Take the median locus score per gene and prespecify the cutoff for low diversity before testing pathways. Test human Reactome pathways for overrepresentation, counting each gene once and using all eligible scored genes as the background. Record the Reactome release and gene-ID mapping coverage. Plot observed-to-expected gene count ratios, report observed counts and p-values adjusted across tested pathways, and list the contributing genes so readers can assess overlap among pathways.
 
 ## Figure 6. Loci showing departures from Hardy–Weinberg equilibrium
 
