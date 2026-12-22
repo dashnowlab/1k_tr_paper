@@ -1,5 +1,7 @@
 data/1000g-output/
 data/1000g-output/
-data/1000g_output/
+data/1000g_output/*
+!data/1000g_output/figures/
+data/1000g_output/figures/cache/
 .nfs*
 src/.nfs*

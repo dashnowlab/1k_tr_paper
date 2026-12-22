@@ -18,11 +18,12 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 
 ## Figure 2. Copy-number diversity
 
-**Plot types.** Use median dots with interquartile ranges (A), percentage bars (B), and paired sets of CDS and intron box plots within reference-CN bins (C).
+**Plot types.** Use heatmaps by genomic region and motif size (A–C) and paired points with interquartile ranges (D). Panels A and C share a colour scale. Each locus contributes once.
 
-- **A. Heterozygosity.** For each region, plot median `cn_heterozygosity` and its interquartile range by motif size, weighting each locus equally. This statistic estimates the probability that two sampled alleles differ in copy number.
+- **A. Overall diversity.** Plot mean `cn_heterozygosity` across all eligible loci, including invariant loci.
 - **B. Invariant loci.** Show the percentage of loci with zero CN heterozygosity in each region and motif-size group. Count loci with sufficient CN observations and report the denominator for each group.
-- **C. Matched coding comparison.** Compare locus-level heterozygosity for trinucleotide repeats in CDS and introns within similar `ref_cn` ranges.
+- **C. Diversity at polymorphic loci.** Plot median `cn_heterozygosity` among loci with positive heterozygosity. Report the count and quartiles in the panel table.
+- **D. Trinucleotide repeats.** Compare median heterozygosity and interquartile ranges in CDS and introns, including invariant loci. Group reference copy numbers into ≤4, (4, 6], (6, 8], (8, 10] and >10.
 
 ## Figure 3. Reference-relative allele lengths and repeat interruptions
 
