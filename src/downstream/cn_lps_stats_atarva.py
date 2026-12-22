@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence, TextIO
 
 import numpy as np
+from scipy.stats import binomtest
 
 from lpsSTR_atarva import (
     _called_genotype_alleles,
@@ -336,27 +337,6 @@ def _atarva_danzi_summary(
     ]
 
 
-def _binomial_two_sided(successes: int, trials: int, probability: float) -> float:
-    if trials == 0:
-        return math.nan
-    if probability <= 0:
-        return 1.0 if successes == 0 else 0.0
-    if probability >= 1:
-        return 1.0 if successes == trials else 0.0
-
-    def pmf(value: int) -> float:
-        return (
-            math.comb(trials, value)
-            * probability**value
-            * (1.0 - probability) ** (trials - value)
-        )
-
-    observed = pmf(successes)
-    tolerance = observed * 1e-12
-    return min(1.0, sum(pmf(value) for value in range(trials + 1)
-                        if pmf(value) <= observed + tolerance))
-
-
 def _hwe(genotypes: Sequence[tuple[float, float]]) -> float:
     if not genotypes:
         return math.nan
@@ -365,9 +345,15 @@ def _hwe(genotypes: Sequence[tuple[float, float]]) -> float:
         counts.update(genotype)
     total_alleles = sum(counts.values())
     frequencies = [count / total_alleles for count in counts.values()]
-    expected_heterozygosity = 1.0 - sum(frequency**2 for frequency in frequencies)
-    observed_heterozygotes = sum(first != second for first, second in genotypes)
-    return _binomial_two_sided(observed_heterozygotes, len(genotypes), expected_heterozygosity)
+    # Match TRTools GetHardyWeinbergBinomialTest with CN as the allele key.
+    expected_homozygosity = sum(frequency**2 for frequency in frequencies)
+    observed_homozygotes = sum(first == second for first, second in genotypes)
+    return binomtest(observed_homozygotes, n=len(genotypes), p=expected_homozygosity).pvalue
+
+
+def _format_hwe(genotypes: Sequence[tuple[float, float]]) -> str:
+    # Preserve all significant digits of the double-precision p-value.
+    return format(_hwe(genotypes), ".16e") if genotypes else "."
 
 
 def _sample_values(
@@ -674,7 +660,7 @@ def _qc_fields(data: LocusData, args: argparse.Namespace, total_samples: int) ->
         _fmt(len(data.lps_values) / data.called_alleles if data.called_alleles else math.nan),
         lps_status,
         str(len(data.diploid_cn_genotypes)),
-        _fmt(_hwe(data.diploid_cn_genotypes)),
+        _format_hwe(data.diploid_cn_genotypes),
         str(len(data.depths)),
         _fmt(float(np.mean(data.depths))) if data.depths else ".",
         _fmt(float(np.median(data.depths))) if data.depths else ".",

@@ -56,7 +56,7 @@ Place A and B side by side. Use the same callable loci and log10 count scale for
 
 **Plot types.** Use faceted p-value histograms with identical bins (A–B). An optional ternary plot per superpopulation can accompany Table C: place each eligible target CN allele by its zero-, one-, and two-copy genotype proportions, overlay the HWE curve, and highlight significant zero-homozygote candidates from the allele-specific test.
 
-Use the existing locus-wide `hwep` for panels A and B. The script uses a two-sided binomial test of the total heterozygote count against expected heterozygosity from CN allele frequencies. Validate the calculation and retain full-precision p-values for analysis. Use autosomal loci with complete diploid CN genotypes and calculate the statistic within each superpopulation. Define callability, minimum sample count, and treatment of monomorphic loci in advance.
+Use the existing locus-wide `hwep` for panels A and B. The script uses a two-sided binomial test of the total homozygote count against expected homozygosity from CN allele frequencies. Validate the calculation and retain full-precision p-values for analysis. Use autosomal loci with complete diploid CN genotypes and calculate the statistic within each superpopulation. Define callability, minimum sample count, and treatment of monomorphic loci in advance.
 
 - **A. HWE by genomic region.** Plot distributions of raw locus-wide p-values for the seven genomic categories in Figure 1B. Label the number of tested loci per group.
 - **B. HWE by motif size.** Repeat the plot for motif sizes 1, 2, 3, 4, 5, 6, 7–10, and 11+ bp. Use the same axes, histogram breaks, and superpopulation facets as panel A. Interpret the distributions in light of sample size and the discreteness of the test.

@@ -3,6 +3,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT_PATH = pathlib.Path(__file__).with_name("cn_lps_stats_atarva.py")
@@ -15,6 +16,20 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CombinedDanziTests(unittest.TestCase):
+    def test_hwe_uses_trtools_homozygote_count(self):
+        genotypes = [(2, 2), (2, 3), (2, 4), (3, 4)]
+        with patch.object(MODULE, "binomtest", wraps=MODULE.binomtest) as test:
+            MODULE._hwe(genotypes)
+        # Frequencies 4/8, 2/8, 2/8 give expected homozygosity 0.375.
+        test.assert_called_once_with(1, n=4, p=0.375)
+
+    def test_hwe_preserves_small_two_sided_tail(self):
+        # All heterozygous with equal allele frequencies: both tails total 2 * 0.5**100.
+        value = MODULE._format_hwe([(2, 3)] * 100)
+        self.assertEqual(float(value), 2.0 ** -99)
+        self.assertEqual(MODULE._format_hwe([]), ".")
+        self.assertEqual(float(MODULE._format_hwe([(2, 2)] * 100)), 1.0)
+
     def test_allele_sequences_preserve_vcf_indexes(self):
         self.assertEqual(
             MODULE._allele_sequences("CAGCAG", "CAGCAGCAG,<DEL>"),
@@ -82,6 +97,7 @@ class CombinedDanziTests(unittest.TestCase):
                 columns.index("allele_balance_outlier_fraction"),
             )
             self.assertEqual(row["lps_mean"], "2.5")
+            self.assertEqual(row["hwep"], "1.0000000000000000e+00")
             self.assertEqual(row["atarva_lps_bp_mean"], "7.5")
             self.assertEqual(row["danzi_lps_bp_mean"], "7.5")
             self.assertEqual(row["danzi_lps_motif_histogram"], "CAG:2")

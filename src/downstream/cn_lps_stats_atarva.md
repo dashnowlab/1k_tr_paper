@@ -63,14 +63,16 @@ samples, as their denominator.
 - CN/LPS ratios exclude CN-zero alleles because their ratio is undefined. They
   remain included in the paired-allele and purity counts.
 
-Values are written with at most six digits after the decimal point. Tests use a
-tolerance consistent with that output rounding.
+Distribution summaries use at most six digits after the decimal point.
+`hwep` uses scientific notation with 17 significant digits to preserve small
+p-values from SciPy's two-sided `binomtest`. See the
+[precision and migration notes](README.md#hwe-p-values-and-precision).
 
 ## HWE definition and interpretation
 
 `hwep` follows statSTR/TRTools semantics: it is a two-sided binomial test of
-the observed number of heterozygous diploid genotypes against the expected
-heterozygosity computed from the observed CN allele frequencies. Only complete
+the observed number of homozygous diploid genotypes against the expected
+homozygosity (sum of squared CN allele frequencies). Only complete
 diploid CN genotypes contribute. `hwe_sample_count` reports that denominator.
 
 This is not a full multi-allelic exact genotype-table test. HWE is also

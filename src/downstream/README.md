@@ -9,12 +9,13 @@ genotype summaries, HWE, depth, and allele-balance QC.
 
 - Python 3.10 or newer
 - NumPy
+- SciPy 1.7 or newer for the HWE binomial test
 
 From PowerShell, install the Python dependencies if they are not already
 available:
 
 ```powershell
-python -m pip install numpy
+python -m pip install numpy "scipy>=1.7"
 ```
 
 ## Run the script
@@ -44,6 +45,31 @@ python .\src\downstream\cn_lps_stats_atarva.py `
 
 Replace `PATH\TO\merged.atarva.vcf.gz` with the full path to the input VCF.
 The output is written under `data\1000g_output`.
+
+## HWE p-values and precision
+
+Hardy–Weinberg equilibrium was assessed at each tandem-repeat locus following
+the [TRTools binomial test](https://github.com/gymrek-lab/TRTools/blob/master/trtools/utils/utils.py#L280).
+Only individuals with complete diploid copy-number genotypes were included.
+Expected homozygosity was calculated as $\sum_i p_i^2$, where $p_i$ is the
+frequency of each distinct repeat copy-number allele among those individuals.
+SciPy's two-sided `binomtest` used the observed number of homozygotes as the
+success count, the number of eligible individuals as the trial count, and
+expected homozygosity as the success probability.
+
+`hwe_sample_count` gives the number tested. With no eligible genotypes,
+`hwep` is `.`. The separate `cn_heterozygosity` statistic uses all measured CN alleles.
+
+The TSV writes `hwep` in scientific notation with 17 significant digits to
+preserve the computed double-precision value. For example, a p-value near
+`5.52e-08` previously rounded to `0` at six decimal places. Read this column
+as numeric and treat `.` as missing. Use the unrounded values for multiple
+testing and log-scale plots. Extremely small probabilities can still underflow
+to zero in floating-point arithmetic.
+
+To regenerate older tables, rerun the command above on the original merged
+VCF with the same sample selection and a new output filename. Reformatting
+an old TSV cannot recover discarded digits.
 
 ## Input assumptions
 
