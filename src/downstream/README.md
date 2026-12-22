@@ -11,53 +11,28 @@ genotype summaries, HWE, depth, and allele-balance QC.
 - NumPy
 - SciPy 1.7 or newer for the HWE binomial test
 
-From PowerShell, install the Python dependencies if they are not already
-available:
+Activate your Python environment on the cluster. Install any missing dependencies with
 
-```powershell
+```bash
 python -m pip install numpy "scipy>=1.7"
 ```
 
 ## Run the script
 
-Open PowerShell and move to the repository:
-
-```powershell
-Set-Location "C:\Users\aelbay\OneDrive - The University of Colorado Denver\Desktop\Work\Projects\1k_tr_paper"
-```
-
-Run the complete analysis using a merged ATaRVa VCF:
-
-```powershell
-python .\src\downstream\cn_lps_stats_atarva.py `
-  --vcf "PATH\TO\merged.atarva.vcf.gz" `
-  --out ".\data\1000g_output\cn_lps_stats_with_danzi.tsv"
-```
-
-For a quick test using only the first 100 loci:
-
-```powershell
-python .\src\downstream\cn_lps_stats_atarva.py `
-  --vcf "PATH\TO\merged.atarva.vcf.gz" `
-  --out ".\data\1000g_output\cn_lps_stats_with_danzi_test.tsv" `
-  --numrecords 100
-```
-
-Replace `PATH\TO\merged.atarva.vcf.gz` with the full path to the input VCF.
-The output is written under `data\1000g_output`.
-
-## Batch processing on Slurm
-
-From the repository root, activate the Python environment with NumPy and
-SciPy. Launch with Bash on a shared filesystem accessible from compute nodes.
+From a Slurm login node, change to the project directory and submit the 476-sample analysis.
 
 ```bash
+cd /pl/active/dashnowlab/projects/1k_tr_paper/
+
 bash src/downstream/run_cn_lps_batch.sh \
-  --vcf /path/to/merged.vcf.gz \
-  --out /path/to/output/merged_cn_lps_stats.tsv \
-  --chunk-size 10000 \
-  --max-jobs 40 --mem 2G
+  --vcf /pl/active/dashnowlab/projects/1k_tr_paper/data/1000g-output/merged/1000g-ONT-476S.merged.gvcf.gz \
+  --out /pl/active/dashnowlab/projects/1k_tr_paper/data/annotations/1000g-output/1000g-ONT-476S.merged_cn_lps_stats.tsv
 ```
+
+### Batch processing on Slurm
+
+The input, output directory and scripts must be accessible from compute nodes.
+The default settings are `--chunk-size 10000 --max-jobs 40 --mem 2G`.
 
 The launcher returns the split job ID and a unique temporary directory
 beside the requested output. The split job reads a plain or gzipped VCF
