@@ -46,6 +46,58 @@ python .\src\downstream\cn_lps_stats_atarva.py `
 Replace `PATH\TO\merged.atarva.vcf.gz` with the full path to the input VCF.
 The output is written under `data\1000g_output`.
 
+## Batch processing on Slurm
+
+From the repository root, activate the Python environment with NumPy and
+SciPy. Launch with Bash on a shared filesystem accessible from compute nodes.
+
+```bash
+bash src/downstream/run_cn_lps_batch.sh \
+  --vcf /path/to/merged.vcf.gz \
+  --out /path/to/output/merged_cn_lps_stats.tsv \
+  --chunk-size 10000 \
+  --max-jobs 40 --mem 2G
+```
+
+The launcher returns the split job ID and a unique temporary directory
+beside the requested output. The split job reads a plain or gzipped VCF
+once and submits a worker array and an after-success merge job. All stages
+request partition `acpu`, QoS `cpu-normal`, one CPU, 2 GB and two hours per task.
+Compute nodes must support `sbatch`. The defaults above give 500 tasks for
+5 million loci. Keep the task count within the cluster's array size limit.
+The launcher forwards `--samples` and the four threshold options to each worker.
+
+Monitor with `squeue -u "$USER"`. The temporary directory contains compressed
+VCFs, per-task TSVs, a record-count manifest and logs. Allow disk space for
+all chunks plus a second copy of the TSV during merging. The merge checks
+headers and record counts in chunk order and publishes one TSV using a hard
+link. Use a new output filename. Successful publication removes the temporary
+directory. On failure, inspect `logs/split.log`, `logs/<arrayID>_<taskID>.log`
+and `logs/merge.log` in the retained directory.
+
+### Manual recovery
+
+Wait for all jobs in the batch to finish. Use the original batch directory
+printed at launch. For example, after a memory failure, request 4 GB per job:
+
+```bash
+bash src/downstream/run_cn_lps_batch.sh \
+  --resume /path/to/output/tmp_cn_lps.ABC12345 --mem 4G
+```
+
+The launcher checks active jobs using Slurm comments. Each resume reuses
+the original input and output paths, chunk size, sample path and thresholds.
+Keep the input, sample file and analysis code consistent across attempts.
+Only `--mem` and `--max-jobs` can be overridden on resume. They default to
+2G and 40 on each invocation. Retries are manual.
+
+An interrupted split restarts from the beginning. After a completed split,
+resume checks TSV headers, field counts and record counts, resubmits missing
+or invalid chunks and merges in chunk order. If every chunk passes, it submits
+only the merge after validation. Successful runs remove all temporary files
+and logs. Run `bash src/downstream/test_cn_lps_batch.sh` from the repository
+root for a local simulation of the scheduler.
+
 ## HWE p-values and precision
 
 Hardy–Weinberg equilibrium was assessed at each tandem-repeat locus following
