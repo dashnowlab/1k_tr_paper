@@ -62,8 +62,10 @@ constraint <- function(x) {
 }
 put("5B",cd[,constraint(.SD),by=dec])
 put("5B_pli",cd[!is.na(pli_bin),constraint(.SD),by=pli_bin])
-cd[,q:=p.adjust(p,"BH")]
-put("5C",cd[,.(n=.N,flagged=mean(q<.05,na.rm=TRUE)),by=dec])
+inv <- cd[,.(n=.N,n_invariant=sum(het==0),invariant=mean(het==0)),by=dec][order(dec)]
+stopifnot(inv[tables[["5B"]],on="dec",all(n==i.loci)],sum(inv$n)==nrow(cd),
+          sum(inv$n_invariant)==sum(cd$het==0))
+put("5C",inv)
 pathways <- fread(file.path(cache,"reactome.tsv"),header=FALSE,quote="",select=c(1,2,4,6))
 setnames(pathways,c("id","pathway","label","species"))
 cd[,score:=het-median(het),by=.(m,floor(log2(pmax(tract,1))),floor(n/50))]
